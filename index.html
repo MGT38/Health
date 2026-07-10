@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1f3a5f">
+<title>Miki — Health Regime</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Health">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#1f3a5f; --accent:#2e7d5b; --bg:#f4f6f9; --card:#ffffff;
+  --line:#dce3ea; --muted:#6b7785; --amber:#b57a00; --danger:#c0392b;
+  --radius:14px; --shadow:0 1px 3px rgba(20,40,70,.08),0 4px 16px rgba(20,40,70,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:#1c2430;line-height:1.45;padding-bottom:76px}
+header{background:linear-gradient(135deg,#1f3a5f,#2a4f7a);color:#fff;padding:16px 18px;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:12px;opacity:.85;margin-top:2px}
+.wrap{max-width:680px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.card h3{margin:14px 0 6px;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.4px}
+.muted{color:var(--muted);font-size:12.5px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.train{background:#e7f3ec;color:var(--accent)} .pill.rest{background:#eef2f6;color:var(--navy)}
+.pill.vegan{background:#e8f5e0;color:#3d7a1e} .pill.veg2{background:#fdf2df;color:var(--amber)}
+/* tabs */
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30}
+nav button{flex:1;background:none;border:none;padding:9px 2px 7px;font-size:10.5px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .ic{font-size:19px;line-height:1}
+nav button.active{color:var(--navy);font-weight:700}
+.tab{display:none} .tab.active{display:block}
+/* checklist */
+.chk{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid #eef1f5;cursor:pointer}
+.chk:last-child{border-bottom:none}
+.box{flex:none;width:22px;height:22px;border:2px solid #c3ccd6;border-radius:7px;margin-top:1px;position:relative;transition:.15s}
+.chk.done .box{background:var(--accent);border-color:var(--accent)}
+.chk.done .box::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.chk .t{font-size:13.5px} .chk.done .t{color:var(--muted);text-decoration:line-through}
+.chk .t small{display:block;color:var(--muted);font-size:11.5px;text-decoration:none}
+/* progress ring / bars */
+.stat{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5}
+.stat:last-child{border-bottom:none}
+.bar{height:8px;border-radius:6px;background:#eef1f5;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+.bar.over>i{background:var(--amber)}
+/* inputs */
+label.fld{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:10px} .row>div{flex:1}
+button.act{background:var(--accent);color:#fff;border:none;padding:11px 14px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:12px}
+button.act.sec{background:#eef2f6;color:var(--navy)}
+button.ghost{background:none;border:1px solid var(--line);color:var(--navy);padding:7px 10px;border-radius:9px;font-size:12.5px;cursor:pointer}
+/* workout log rows */
+.ex{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef1f5}
+.ex .nm{flex:1;font-size:13px} .ex .nm small{display:block;color:var(--muted);font-size:11px}
+.ex input{width:58px;padding:7px 6px;text-align:center;font-size:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid #eef1f5}
+.tbl th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:50;opacity:0;transition:.3s;pointer-events:none;box-shadow:var(--shadow);text-align:center;max-width:90%}
+.toast.show{opacity:1}
+.note{background:#fdf9ef;border:1px solid #f0e2c2;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#6a5518;margin-top:10px}
+details{border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin-bottom:8px}
+details summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--navy);padding:9px 0}
+details p,details ul{font-size:13px} details ul{padding-left:18px;margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#f7f9fb;border:1px solid var(--line);border-radius:12px;padding:11px;text-align:center}
+.kpi b{display:block;font-size:20px;color:var(--navy)} .kpi span{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Miki's Health Regime</h1>
+  <div class="sub" id="hdrDate">—</div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ TODAY ============ -->
+<section id="today" class="tab active">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h2 style="margin:0" id="dayTitle">Today</h2>
+      <span id="dayPills"></span>
+    </div>
+    <div class="muted" id="dayFocus">—</div>
+  </div>
+
+  <div class="card">
+    <h2>Daily targets</h2>
+    <div class="stat"><span>Protein</span><b><span id="pNow">0</span> / 166 g</b></div>
+    <div class="bar" id="pBarWrap"><i id="pBar" style="width:0"></i></div>
+    <div class="stat" style="margin-top:6px"><span>Calories (guide)</span><b id="calGuide">~2010 kcal</b></div>
+    <div class="stat"><span>Sleep last night</span><b id="sleepToday">— h</b></div>
+    <div class="stat"><span>Weight (latest)</span><b id="wToday">— kg</b></div>
+  </div>
+
+  <div class="card">
+    <h2>Today's checklist</h2>
+    <div id="checklist"></div>
+    <button class="act sec" onclick="resetChecklist()">Reset day</button>
+  </div>
+
+  <div class="card">
+    <h2>Quick log</h2>
+    <div class="row">
+      <div><label class="fld">Add protein (g)</label><input id="qProt" type="number" inputmode="numeric" placeholder="e.g. 40"></div>
+      <div style="flex:none;align-self:flex-end"><button class="ghost" style="height:41px" onclick="addProtein()">Add</button></div>
+    </div>
+    <button class="act" onclick="go('log')">Open full log →</button>
+  </div>
+</section>
+
+<!-- ============ LOG ============ -->
+<section id="log" class="tab">
+  <div class="card">
+    <h2>Log for <span id="logDate"></span></h2>
+    <label class="fld">Date</label>
+    <input id="logDay" type="date">
+    <div class="grid2" style="margin-top:6px">
+      <div><label class="fld">Weight (kg)</label><input id="inW" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label class="fld">Sleep (hrs)</label><input id="inS" type="number" step="0.5" inputmode="decimal"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="fld">Protein total (g)</label><input id="inP" type="number" inputmode="numeric"></div>
+      <div><label class="fld">Waist (cm, optional)</label><input id="inWaist" type="number" step="0.5" inputmode="decimal"></div>
+    </div>
+    <button class="act" onclick="saveDaily()">Save daily log</button>
+  </div>
+
+  <div class="card">
+    <h2>Workout log</h2>
+    <div class="muted" id="woLabel">—</div>
+    <div id="woList"></div>
+    <div class="note" id="woRest" style="display:none">Rest day — no workout to log. Nice recovery. 🌿</div>
+    <button class="act" id="woSave" onclick="saveWorkout()">Save workout</button>
+  </div>
+
+  <div class="card">
+    <h2>Recent entries</h2>
+    <div style="overflow-x:auto"><table class="tbl" id="histTbl"><thead>
+      <tr><th>Date</th><th>Wt</th><th>Prot</th><th>Sleep</th><th>Waist</th></tr></thead>
+      <tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ============ PROGRESS ============ -->
+<section id="progress" class="tab">
+  <div class="card">
+    <h2>Snapshot</h2>
+    <div class="grid2">
+      <div class="kpi"><b id="kW">—</b><span>weight kg</span></div>
+      <div class="kpi"><b id="kWaist">—</b><span>waist cm</span></div>
+      <div class="kpi"><b id="kSleep">—</b><span>avg sleep 7d</span></div>
+      <div class="kpi"><b id="kProt">—</b><span>avg protein 7d</span></div>
+    </div>
+  </div>
+  <div class="card"><h2>Weight trend</h2><canvas id="cW" height="150"></canvas></div>
+  <div class="card"><h2>Waist trend</h2><canvas id="cWaist" height="150"></canvas></div>
+  <div class="card"><h2>Protein vs 166 g target</h2><canvas id="cP" height="150"></canvas></div>
+  <div class="card"><h2>Sleep hours</h2><canvas id="cS" height="150"></canvas></div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section id="plan" class="tab">
+  <div class="card">
+    <h2>Strategy</h2>
+    <p style="font-size:13.5px;margin:0">Goal: lose belly fat, get stronger, healthier. As a beginner you can
+    build muscle while losing fat in a <b>gentle calorie deficit</b>. Watch your <b>waist</b> (start 95 cm) and
+    your <b>lifts</b>, not just the scale. Biggest lever: <b>sleep 7–8 h</b> (up from 6) to lower belly-fat hormones.</p>
+  </div>
+  <div class="card">
+    <h2>Daily macro targets</h2>
+    <div class="stat"><span>Calorie target</span><b>~2010 kcal</b></div>
+    <div class="stat"><span>Protein (daily)</span><b>166 g</b></div>
+    <div class="stat"><span>Training-day carbs / fat</span><b>~132 g / ~91 g</b></div>
+    <div class="stat"><span>Rest-day carbs / fat</span><b>~53 g / ~126 g</b></div>
+    <div class="note">Vegan Wed &amp; Fri: hit protein with tofu, tempeh, seitan, lentils, edamame + a protein shake.
+      Friday is a training day, so higher-carb vegan food (lentils, rice) is fine.</div>
+  </div>
+  <div class="card">
+    <h2>Training split</h2>
+    <div id="planWorkouts"></div>
+    <p class="muted" style="margin-top:8px">Beginner: go light, learn form, stop 2–3 reps before failure.
+      Progressive overload — beat last week by a rep or small weight.</p>
+  </div>
+  <div class="card">
+    <h2>Supplements</h2>
+    <p style="font-size:13.5px;margin:0">Creatine 5 g daily · Magnesium 300–400 mg at night · Protein powder to
+    reach 166 g · Electrolytes (salt) before training on low-carb days · B12 (you're vegan twice a week).</p>
+    <p class="muted" style="margin-top:8px">Educational info, not medical advice.</p>
+  </div>
+</section>
+
+<!-- ============ MEALS ============ -->
+<section id="meals" class="tab">
+  <div class="card">
+    <h2>7-day meal plan</h2>
+    <p class="muted">Built for ~2010 kcal &amp; <b>166 g protein/day</b>. Training days (Mon/Tue/Thu/Fri) carry more
+      carbs around your workout; rest days (Wed/Sat/Sun) stay lower-carb. No pork; Wed &amp; Fri are vegan.
+      Portions are a starting point — adjust to hunger and your weekly weight trend.</p>
+    <div class="note">🥤 <b>Protein powder is your safety net.</b> It's what reliably gets you to 166 g —
+      especially on vegan days. Whey/casein on normal days; pea or soy isolate on Wed &amp; Fri. Each scoop ≈ 24–25 g protein.</div>
+  </div>
+  <div id="mealList"></div>
+  <div class="card">
+    <h2>Swaps &amp; notes</h2>
+    <p style="font-size:13.5px;margin:0 0 6px"><b>Protein swaps (same ~ protein):</b> chicken ↔ turkey ↔ white fish ↔ lean beef;
+      tofu ↔ tempeh ↔ seitan ↔ edamame; Greek yogurt ↔ skyr ↔ cottage cheese.</p>
+    <p style="font-size:13.5px;margin:0 0 6px"><b>Carb sources (training days):</b> rice, oats, potato, banana, fruit, lentils/beans (vegan).</p>
+    <p style="font-size:13.5px;margin:0"><b>Veg every day:</b> greens, broccoli, peppers, salad — fills you up for almost no calories.</p>
+  </div>
+</section>
+
+<!-- ============ REMINDERS ============ -->
+<section id="settings" class="tab">
+  <div class="card">
+    <h2>Daily reminders</h2>
+    <p class="muted">Turn on notifications, then set your times. Reminders fire while this app is open in a
+      tab (keep it pinned, or add to your phone home screen). I'll show an alert + notification at each time.</p>
+    <button class="act sec" id="notifBtn" onclick="askNotif()">Enable notifications</button>
+    <label class="fld">💪 Workout time</label><input id="rWorkout" type="time" value="18:00">
+    <label class="fld">🍗 Protein check-in</label><input id="rProtein" type="time" value="14:00">
+    <label class="fld">⚖️ Weigh-in</label><input id="rWeight" type="time" value="06:45">
+    <label class="fld">😴 Sleep wind-down</label><input id="rSleep" type="time" value="22:15">
+    <button class="act" onclick="saveReminders()">Save reminders</button>
+    <div id="remStatus" class="muted" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Data</h2>
+    <p class="muted">Everything is stored privately on this device.</p>
+    <button class="act sec" onclick="exportData()">Export my data (JSON)</button>
+    <button class="ghost" style="width:100%;margin-top:8px;color:var(--danger)" onclick="wipe()">Erase all data</button>
+  </div>
+</section>
+
+</div>
+
+<nav>
+  <button data-tab="today" class="active" onclick="go('today')"><span class="ic">📅</span>Today</button>
+  <button data-tab="log" onclick="go('log')"><span class="ic">📝</span>Log</button>
+  <button data-tab="meals" onclick="go('meals')"><span class="ic">🍽️</span>Meals</button>
+  <button data-tab="progress" onclick="go('progress')"><span class="ic">📈</span>Progress</button>
+  <button data-tab="plan" onclick="go('plan')"><span class="ic">📋</span>Plan</button>
+  <button data-tab="settings" onclick="go('settings')"><span class="ic">🔔</span>Remind</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- PLAN DATA ---------- */
+const PROTEIN_TARGET=166, CAL_TARGET=2010;
+const WORKOUTS={
+ 1:{name:"Upper A",type:"train",ex:[["Bench press (DB or barbell)","3 × 6–8"],["Chest-supported / machine row","3 × 8–10"],["Seated DB shoulder press","3 × 8–10"],["Lat pulldown","3 × 10–12"],["Dumbbell curls","2 × 10–12"],["Triceps rope pushdown","2 × 10–12"]]},
+ 2:{name:"Lower A",type:"train",ex:[["Goblet / barbell squat","3 × 6–8"],["Romanian deadlift (light)","3 × 8–10"],["Leg press","3 × 10–12"],["Leg curl","3 × 10–12"],["Standing calf raise","3 × 12–15"],["Plank + cable crunch","3 rounds"]]},
+ 3:{name:"Rest",type:"rest",ex:[]},
+ 4:{name:"Upper B",type:"train",ex:[["Incline dumbbell press","3 × 8–10"],["Seated cable row","3 × 8–10"],["Dumbbell lateral raise","3 × 12–15"],["Face pulls","3 × 12–15"],["Incline dumbbell curl","2 × 10–12"],["Overhead triceps extension","2 × 10–12"]]},
+ 5:{name:"Lower B",type:"train",ex:[["Trap-bar / leg press","3 × 8–10"],["DB Bulgarian split squat","3 × 8–10/leg"],["Hip thrust / glute bridge","3 × 10–12"],["Leg extension","3 × 12–15"],["Seated calf raise","3 × 15–20"],["Hanging knee raise","3 × 12–15"]]},
+ 6:{name:"Rest",type:"rest",ex:[]},
+ 0:{name:"Rest",type:"rest",ex:[]}
+};
+const VEGAN_DAYS=[3,5]; // Wed, Fri
+
+/* ---------- 7-DAY MEAL PLAN (targets ~166 g protein, ~2010 kcal) ---------- */
+const MEALS={
+ 1:{dow:"Mon",tag:"Upper A · training",type:"train",vegan:false,total:166,carb:"~132 g",
+  meals:[
+   ["Breakfast","3 eggs + 200 g 0% Greek yogurt + berries",36],
+   ["Pre-workout","Banana + coffee + water w/ ½ tsp salt + 5 g creatine",1],
+   ["Post-workout","200 g chicken breast + 180 g cooked rice + veg",62],
+   ["Snack shake 🥤","1 scoop whey + water/milk",25],
+   ["Dinner","160 g lean beef + potato + greens",42]]},
+ 2:{dow:"Tue",tag:"Lower A · training",type:"train",vegan:false,total:161,carb:"~132 g",
+  meals:[
+   ["Breakfast","Oats (60 g) + 1 scoop whey stirred in + berries",34],
+   ["Pre-workout","Banana + coffee + salt + 5 g creatine",1],
+   ["Post-workout","200 g turkey or chicken + 180 g rice + veg",62],
+   ["Snack","250 g cottage cheese or skyr",24],
+   ["Dinner","180 g white fish or salmon + potato + salad",40]]},
+ 3:{dow:"Wed",tag:"Rest · VEGAN",type:"rest",vegan:true,total:161,carb:"~53 g (low)",
+  meals:[
+   ["Breakfast","Tofu scramble (200 g firm tofu) + spinach + avocado",32],
+   ["Lunch","Big salad + 150 g tempeh + olive oil + pumpkin seeds",34],
+   ["Shake 🥤","2 scoops pea/soy protein + soy milk",48],
+   ["Snack","Handful almonds + soy yogurt",12],
+   ["Dinner","120 g seitan + broccoli + tahini sauce",35]]},
+ 4:{dow:"Thu",tag:"Upper B · training",type:"train",vegan:false,total:166,carb:"~132 g",
+  meals:[
+   ["Breakfast","3 eggs + 200 g Greek yogurt + fruit",36],
+   ["Pre-workout","Banana + coffee + salt + 5 g creatine",1],
+   ["Post-workout","200 g chicken + 180 g rice or potato + veg",62],
+   ["Snack shake 🥤","1 scoop whey + water",25],
+   ["Dinner","160 g lean beef or salmon + greens + small potato",42]]},
+ 5:{dow:"Fri",tag:"Lower B · training · VEGAN",type:"train",vegan:true,total:162,carb:"~132 g (higher-carb OK)",
+  meals:[
+   ["Breakfast","Tofu scramble (200 g) + 1 slice sourdough",34],
+   ["Pre-workout","Banana + coffee + salt + 5 g creatine",1],
+   ["Post-workout","Lentil + chickpea bowl (1 cup lentils, ½ cup chickpeas) + rice",27],
+   ["Shake 🥤","2 scoops pea/soy protein + banana",48],
+   ["Dinner","150 g tempeh + 150 g edamame + veg stir-fry",52]]},
+ 6:{dow:"Sat",tag:"Rest",type:"rest",vegan:false,total:169,carb:"~53 g (low)",
+  meals:[
+   ["Breakfast","3-egg omelette + cheese + avocado",28],
+   ["Lunch","180 g chicken salad + olive oil + walnuts",56],
+   ["Shake 🥤","1 scoop whey/casein + water",25],
+   ["Snack","200 g Greek yogurt",20],
+   ["Dinner","180 g salmon + broccoli + butter",40]]},
+ 0:{dow:"Sun",tag:"Rest · meal prep",type:"rest",vegan:false,total:161,carb:"~53 g (low)",
+  meals:[
+   ["Breakfast","Scrambled eggs (3) + smoked salmon or cheese",30],
+   ["Lunch","200 g cottage cheese + tomatoes + olives + nuts",30],
+   ["Shake 🥤","1 scoop whey + water",25],
+   ["Snack","Beef jerky (no pork) or edamame",18],
+   ["Dinner","180 g chicken or fish + big salad + olive oil",58]]}
+};
+const CHECK_ITEMS={
+ train:[
+  ["water","Water + pinch of salt on waking",""],
+  ["protein_bfast","25–30 g protein at breakfast",""],
+  ["creatine","5 g creatine",""],
+  ["preworkout","Pre-workout carbs + salt (~45 min before)","banana/oats + water w/ ½ tsp salt"],
+  ["workout","Complete workout + log it",""],
+  ["postworkout","Post-workout protein + carbs",""],
+  ["protein_goal","Hit 166 g protein for the day",""],
+  ["steps","8,000+ steps",""],
+  ["magnesium","Magnesium at night",""],
+  ["winddown","Screens off ~22:15, bed by 23:00","sleep is your #1 lever"]
+ ],
+ rest:[
+  ["water","Water + pinch of salt on waking",""],
+  ["protein_bfast","25–30 g protein at breakfast",""],
+  ["creatine","5 g creatine",""],
+  ["lowcarb","Keep carbs low today (lean on protein + fat)",""],
+  ["protein_goal","Hit 166 g protein for the day",""],
+  ["steps","8,000+ steps / short walk",""],
+  ["magnesium","Magnesium at night",""],
+  ["winddown","Screens off ~22:15, bed by 23:00",""]
+ ]
+};
+
+/* ---------- STORAGE ---------- */
+const DB={
+ get(){try{return JSON.parse(localStorage.getItem('miki_health')||'{}')}catch(e){return{}}},
+ set(d){localStorage.setItem('miki_health',JSON.stringify(d))},
+ day(date){const d=this.get();return (d.days&&d.days[date])||{}},
+ saveDay(date,obj){const d=this.get();d.days=d.days||{};d.days[date]=Object.assign(this.day(date),obj);this.set(d)}
+};
+function todayStr(dt){dt=dt||new Date();return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function fmtNice(s){const d=new Date(s+'T12:00');return d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}
+
+/* ---------- NAV ---------- */
+function go(t){
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+ document.getElementById(t).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+ window.scrollTo(0,0);
+ if(t==='progress')drawCharts();
+ if(t==='log')renderLog();
+ if(t==='today')renderToday();
+ if(t==='meals')renderMeals();
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)}
+
+/* ---------- TODAY ---------- */
+function dayInfo(dt){
+ const dow=dt.getDay();const w=WORKOUTS[dow];const vegan=VEGAN_DAYS.includes(dow);
+ return {dow,w,vegan};
+}
+function renderToday(){
+ const now=new Date(), ds=todayStr(now);
+ document.getElementById('hdrDate').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+ const {w,vegan}=dayInfo(now);
+ document.getElementById('dayTitle').textContent=w.name==='Rest'?'Rest day':('Gym: '+w.name);
+ let pills='';
+ pills+= w.type==='train'?'<span class="pill train">Training</span>':'<span class="pill rest">Rest</span>';
+ if(vegan)pills+=' <span class="pill vegan">Vegan</span>';
+ document.getElementById('dayPills').innerHTML=pills;
+ document.getElementById('dayFocus').textContent = w.type==='train'
+   ? 'Train ~45–60 min, log your sets. Carbs around the workout.'+(vegan?' Vegan protein: tofu, seitan, lentils + a shake.':'')
+   : 'Recovery + 8k steps. Keep carbs low.'+(vegan?' Vegan protein: tofu, tempeh, edamame + a shake.':'');
+ // targets
+ const day=DB.day(ds);
+ const p=day.protein||0;
+ document.getElementById('pNow').textContent=p;
+ const pct=Math.min(100,Math.round(p/PROTEIN_TARGET*100));
+ document.getElementById('pBar').style.width=pct+'%';
+ document.getElementById('pBarWrap').classList.toggle('over',p>PROTEIN_TARGET);
+ document.getElementById('calGuide').textContent = w.type==='train'?'~2010 kcal · carbs ~132 g':'~2010 kcal · carbs ~53 g';
+ // sleep = last night = recorded on today's entry
+ document.getElementById('sleepToday').textContent=(day.sleep!=null?day.sleep:'—')+' h';
+ document.getElementById('wToday').textContent=(latestWeight()||'—')+' kg';
+ renderChecklist(ds,w.type,vegan);
+}
+function checklistKey(ds){return 'chk_'+ds}
+function renderChecklist(ds,type,vegan){
+ const items=CHECK_ITEMS[type].slice();
+ const state=DB.day(ds).checks||{};
+ const c=document.getElementById('checklist');c.innerHTML='';
+ items.forEach(([k,label,sub])=>{
+  const done=!!state[k];
+  const div=document.createElement('div');div.className='chk'+(done?' done':'');
+  div.innerHTML='<div class="box"></div><div class="t">'+label+(sub?'<small>'+sub+'</small>':'')+'</div>';
+  div.onclick=()=>{const st=DB.day(ds).checks||{};st[k]=!st[k];DB.saveDay(ds,{checks:st});renderChecklist(ds,type,vegan);};
+  c.appendChild(div);
+ });
+}
+function resetChecklist(){const ds=todayStr();DB.saveDay(ds,{checks:{}});renderToday();toast('Checklist reset')}
+function addProtein(){
+ const v=parseInt(document.getElementById('qProt').value,10);if(!v)return;
+ const ds=todayStr();const cur=DB.day(ds).protein||0;DB.saveDay(ds,{protein:cur+v});
+ document.getElementById('qProt').value='';renderToday();toast('+'+v+' g protein');
+}
+
+/* ---------- LOG ---------- */
+function latestWeight(){const d=DB.get().days||{};const ks=Object.keys(d).filter(k=>d[k].weight!=null).sort();return ks.length?d[ks[ks.length-1]].weight:null}
+function renderLog(){
+ const picker=document.getElementById('logDay');
+ if(!picker.value)picker.value=todayStr();
+ const ds=picker.value;const day=DB.day(ds);
+ document.getElementById('logDate').textContent=fmtNice(ds);
+ document.getElementById('inW').value=day.weight??'';
+ document.getElementById('inS').value=day.sleep??'';
+ document.getElementById('inP').value=day.protein??'';
+ document.getElementById('inWaist').value=day.waist??'';
+ // workout
+ const dt=new Date(ds+'T12:00');const w=WORKOUTS[dt.getDay()];
+ document.getElementById('woLabel').textContent=w.name==='Rest'?'Rest day':(w.name+' — enter weight × reps for your top set');
+ const rest=w.type==='rest';
+ document.getElementById('woRest').style.display=rest?'block':'none';
+ document.getElementById('woSave').style.display=rest?'none':'block';
+ const list=document.getElementById('woList');list.innerHTML='';
+ if(!rest){
+  const saved=(day.workout&&day.workout.sets)||{};
+  w.ex.forEach(([nm,sr],i)=>{
+   const s=saved[i]||{};
+   const row=document.createElement('div');row.className='ex';
+   row.innerHTML='<div class="nm">'+nm+'<small>'+sr+'</small></div>'+
+     '<input id="wo_w_'+i+'" type="number" inputmode="decimal" placeholder="kg" value="'+(s.w??'')+'">'+
+     '<input id="wo_r_'+i+'" type="number" inputmode="numeric" placeholder="reps" value="'+(s.r??'')+'">';
+   list.appendChild(row);
+  });
+ }
+ renderHistory();
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='logDay')renderLog()});
+function saveDaily(){
+ const ds=document.getElementById('logDay').value;
+ const obj={};
+ const w=document.getElementById('inW').value, s=document.getElementById('inS').value,
+       p=document.getElementById('inP').value, wa=document.getElementById('inWaist').value;
+ obj.weight=w===''?null:parseFloat(w);
+ obj.sleep=s===''?null:parseFloat(s);
+ obj.protein=p===''?null:parseInt(p,10);
+ obj.waist=wa===''?null:parseFloat(wa);
+ DB.saveDay(ds,obj);toast('Saved');renderHistory();
+}
+function saveWorkout(){
+ const ds=document.getElementById('logDay').value;
+ const dt=new Date(ds+'T12:00');const w=WORKOUTS[dt.getDay()];
+ const sets={};w.ex.forEach((_,i)=>{
+  const wv=document.getElementById('wo_w_'+i).value, rv=document.getElementById('wo_r_'+i).value;
+  if(wv!==''||rv!=='')sets[i]={w:wv===''?null:parseFloat(wv),r:rv===''?null:parseInt(rv,10)};
+ });
+ DB.saveDay(ds,{workout:{name:w.name,sets,done:true}});
+ // also tick workout checklist item if today
+ if(ds===todayStr()){const st=DB.day(ds).checks||{};st.workout=true;DB.saveDay(ds,{checks:st});}
+ toast('Workout saved 💪');
+}
+function renderHistory(){
+ const d=DB.get().days||{};const ks=Object.keys(d).sort().reverse().slice(0,14);
+ const tb=document.querySelector('#histTbl tbody');tb.innerHTML='';
+ if(!ks.length){tb.innerHTML='<tr><td colspan="5" class="muted">No entries yet.</td></tr>';return}
+ ks.forEach(k=>{const e=d[k];const tr=document.createElement('tr');
+  tr.innerHTML='<td>'+k.slice(5)+'</td><td>'+(e.weight??'–')+'</td><td>'+(e.protein??'–')+'</td><td>'+(e.sleep??'–')+'</td><td>'+(e.waist??'–')+'</td>';
+  tb.appendChild(tr);});
+}
+
+/* ---------- PROGRESS ---------- */
+let charts={};
+function series(field){const d=DB.get().days||{};return Object.keys(d).filter(k=>d[k][field]!=null).sort().map(k=>({x:k.slice(5),y:d[k][field]}))}
+function avg(field,n){const d=DB.get().days||{};const ks=Object.keys(d).filter(k=>d[k][field]!=null).sort().slice(-n);if(!ks.length)return null;return (ks.reduce((s,k)=>s+d[k][field],0)/ks.length)}
+function mk(id,label,data,color,extra){
+ if(charts[id])charts[id].destroy();
+ const ctx=document.getElementById(id);
+ const cfg={type:'line',data:{labels:data.map(p=>p.x),datasets:[{label,data:data.map(p=>p.y),borderColor:color,backgroundColor:color+'22',fill:true,tension:.3,pointRadius:3}]},
+  options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:false}}}};
+ if(extra&&extra.target){cfg.data.datasets.push({label:'target',data:data.map(()=>extra.target),borderColor:'#b57a00',borderDash:[5,5],pointRadius:0,fill:false})}
+ charts[id]=new Chart(ctx,cfg);
+}
+function drawCharts(){
+ const w=series('weight'),wa=series('waist'),p=series('protein'),s=series('sleep');
+ document.getElementById('kW').textContent=latestWeight()??'—';
+ document.getElementById('kWaist').textContent=(wa.length?wa[wa.length-1].y:'—');
+ const as=avg('sleep',7),ap=avg('protein',7);
+ document.getElementById('kSleep').textContent=as?as.toFixed(1):'—';
+ document.getElementById('kProt').textContent=ap?Math.round(ap):'—';
+ mk('cW','Weight',w.length?w:[{x:'',y:75.5}],'#1f3a5f');
+ mk('cWaist','Waist',wa.length?wa:[{x:'',y:95}],'#8a5a00');
+ mk('cP','Protein',p.length?p:[{x:'',y:0}],'#2e7d5b',{target:PROTEIN_TARGET});
+ mk('cS','Sleep',s.length?s:[{x:'',y:6}],'#3a6ea5',{target:8});
+}
+
+/* ---------- PLAN TAB ---------- */
+function renderPlan(){
+ const c=document.getElementById('planWorkouts');c.innerHTML='';
+ [1,2,4,5].forEach(d=>{const w=WORKOUTS[d];const veg=VEGAN_DAYS.includes(d);
+  const det=document.createElement('details');
+  det.innerHTML='<summary>'+['','Mon','Tue','','Thu','Fri'][d]+' — '+w.name+(veg?' 🌱':'')+'</summary>'+
+   '<ul>'+w.ex.map(e=>'<li>'+e[0]+' — <b>'+e[1]+'</b></li>').join('')+'</ul>';
+  c.appendChild(det);
+ });
+}
+
+/* ---------- MEALS ---------- */
+function renderMeals(){
+ const host=document.getElementById('mealList');host.innerHTML='';
+ const todayDow=new Date().getDay();
+ [1,2,3,4,5,6,0].forEach(dow=>{
+  const m=MEALS[dow];const isToday=dow===todayDow;
+  const card=document.createElement('div');card.className='card';
+  let pills = m.type==='train'?'<span class="pill train">Training</span>':'<span class="pill rest">Rest</span>';
+  if(m.vegan)pills+=' <span class="pill vegan">Vegan</span>';
+  if(isToday)pills+=' <span class="pill veg2">Today</span>';
+  let rows=m.meals.map(x=>
+    '<div class="stat"><span style="font-size:13px"><b>'+x[0]+'</b> — '+x[1]+'</span>'+
+    '<b style="font-size:12.5px;white-space:nowrap">'+(x[2]>1?x[2]+' g':'')+'</b></div>').join('');
+  const det = isToday?' open':'';
+  card.innerHTML='<details'+det+'><summary>'+m.dow+' · '+m.tag+' &nbsp;'+pills+'</summary>'+
+    '<div class="muted" style="margin:6px 0 4px">Protein ≈ <b>'+m.total+' g</b> · carbs '+m.carb+' · ~2010 kcal</div>'+
+    rows+'</details>';
+  host.appendChild(card);
+ });
+}
+
+/* ---------- REMINDERS ---------- */
+function askNotif(){
+ if(!('Notification'in window)){toast('Notifications not supported here');return}
+ Notification.requestPermission().then(p=>{
+  document.getElementById('notifBtn').textContent = p==='granted'?'Notifications enabled ✓':'Enable notifications';
+  toast(p==='granted'?'Notifications on':'Permission: '+p);
+ });
+}
+function saveReminders(){
+ const r={workout:rVal('rWorkout'),protein:rVal('rProtein'),weight:rVal('rWeight'),sleep:rVal('rSleep')};
+ const d=DB.get();d.reminders=r;DB.set(d);
+ updateRemStatus();toast('Reminders saved');
+}
+function rVal(id){return document.getElementById(id).value}
+function loadReminders(){
+ const r=(DB.get().reminders)||{};
+ if(r.workout)document.getElementById('rWorkout').value=r.workout;
+ if(r.protein)document.getElementById('rProtein').value=r.protein;
+ if(r.weight)document.getElementById('rWeight').value=r.weight;
+ if(r.sleep)document.getElementById('rSleep').value=r.sleep;
+ if('Notification'in window&&Notification.permission==='granted')document.getElementById('notifBtn').textContent='Notifications enabled ✓';
+ updateRemStatus();
+}
+function updateRemStatus(){
+ const r=(DB.get().reminders)||{};
+ const map={workout:'💪 Workout',protein:'🍗 Protein',weight:'⚖️ Weigh-in',sleep:'😴 Wind-down'};
+ const lines=Object.keys(map).filter(k=>r[k]).map(k=>map[k]+' at '+r[k]);
+ document.getElementById('remStatus').innerHTML = lines.length?('Active: '+lines.join(' · ')):'No reminders set yet.';
+}
+const REM_MSG={workout:"💪 Time to train — "+"today's session is waiting. Log your sets!",protein:"🍗 Protein check — on track for 166 g today?",weight:"⚖️ Morning weigh-in — log your weight.",sleep:"😴 Wind-down time — screens off, magnesium, aim for 7–8 h."};
+let firedThisMinute='';
+function reminderTick(){
+ const r=(DB.get().reminders)||{};
+ const now=new Date();const hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ const stamp=todayStr()+' '+hm;
+ if(stamp===firedThisMinute)return;
+ Object.keys(REM_MSG).forEach(k=>{
+  if(r[k]===hm){
+   firedThisMinute=stamp;
+   const msg=REM_MSG[k];
+   if('Notification'in window&&Notification.permission==='granted'){try{new Notification("Miki's Health",{body:msg})}catch(e){}}
+   toast(msg);
+  }
+ });
+}
+
+/* ---------- DATA ---------- */
+function exportData(){
+ const blob=new Blob([JSON.stringify(DB.get(),null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='miki_health_data.json';a.click();
+}
+function wipe(){if(confirm('Erase ALL logged data on this device?')){localStorage.removeItem('miki_health');toast('Data erased');renderToday();renderPlan();}}
+
+/* ---------- INIT ---------- */
+renderToday();renderPlan();renderMeals();loadReminders();
+setInterval(reminderTick,15000);
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
